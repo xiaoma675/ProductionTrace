@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.0" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.0" />
+		<PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="7.0.3" />
+		<PackageReference Include="System.IO.Ports" Version="8.0.0" />
+	</ItemGroup>
+
+	<!-- 关键修改：静态资源目录为 root -->
+	<ItemGroup>
+		<Compile Remove="root\**" />
+		<Content Remove="root\**" />
+		<EmbeddedResource Remove="root\**" />
+		<None Remove="root\**" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Content Include="root\**" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+</Project>

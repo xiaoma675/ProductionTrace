@@ -1,0 +1,325 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <title>产线实时看板</title>
+    <style>
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: #0f172a;
+            color: #e2e8f0;
+            font-family: "Microsoft YaHei",sans-serif
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 24px;
+            background: #1e293b;
+            border-bottom: 1px solid #334155
+        }
+
+            header h1 {
+                margin: 0;
+                font-size: 18px
+            }
+
+            header button {
+                padding: 6px 14px;
+                border: 0;
+                border-radius: 4px;
+                background: #334155;
+                color: #e2e8f0;
+                cursor: pointer
+            }
+
+        main {
+            padding: 16px 24px
+        }
+
+        .lines {
+            display: grid;
+            grid-template-columns: repeat(auto-fill,minmax(230px,1fr));
+            gap: 14px;
+            margin-bottom: 20px
+        }
+
+        .line-card {
+            background: #1e293b;
+            border-radius: 10px;
+            padding: 14px;
+            border: 2px solid transparent
+        }
+
+            .line-card.online {
+                border-color: #22c55e
+            }
+
+            .line-card.offline {
+                opacity: .6;
+                border-color: #475569
+            }
+
+        .line-title {
+            font-size: 15px;
+            font-weight: 600
+        }
+
+            .line-title small {
+                color: #94a3b8;
+                font-weight: 400;
+                margin-left: 6px
+            }
+
+        .status {
+            font-size: 12px;
+            margin: 6px 0 10px;
+            color: #22c55e
+        }
+
+        .offline .status {
+            color: #94a3b8
+        }
+
+        .metrics {
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+            margin: 8px 0
+        }
+
+            .metrics span {
+                display: block;
+                font-size: 22px;
+                font-weight: 700
+            }
+
+            .metrics small {
+                color: #94a3b8;
+                font-size: 11px
+            }
+
+            .metrics .ok span {
+                color: #22c55e
+            }
+
+            .metrics .ng span {
+                color: #ef4444
+            }
+
+        .ts {
+            font-size: 11px;
+            color: #94a3b8;
+            text-align: right;
+            margin-top: 8px
+        }
+
+        .panels {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 14px
+        }
+
+        @media(max-width:900px) {
+            .panels {
+                grid-template-columns: 1fr
+            }
+        }
+
+        .panel {
+            background: #1e293b;
+            border-radius: 10px;
+            padding: 14px;
+            max-height: 520px;
+            overflow: auto
+        }
+
+            .panel h3 {
+                margin: 0 0 12px;
+                font-size: 14px;
+                color: #93c5fd
+            }
+
+            .panel input {
+                padding: 8px 10px;
+                border: 1px solid #334155;
+                background: #0f172a;
+                color: #e2e8f0;
+                border-radius: 6px;
+                width: 60%
+            }
+
+            .panel button {
+                padding: 8px 14px;
+                border: 0;
+                border-radius: 6px;
+                background: #3b82f6;
+                color: #fff;
+                cursor: pointer
+            }
+
+        pre {
+            background: #0f172a;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 380px;
+            overflow: auto
+        }
+
+        .chip {
+            display: inline-block;
+            padding: 4px 8px;
+            margin: 3px;
+            background: #334155;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer
+        }
+
+            .chip:hover {
+                background: #475569
+            }
+
+        .alarm {
+            background: #7f1d1d33;
+            border-left: 3px solid #ef4444;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+            border-radius: 4px;
+            font-size: 13px
+        }
+
+            .alarm small {
+                color: #94a3b8
+            }
+
+        .log-line {
+            font-size: 12px;
+            padding: 4px 0;
+            border-bottom: 1px solid #33415533
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>产线实时看板</h1>
+        <div>
+            <span id="userInfo" style="margin-right:14px;font-size:13px"></span>
+            <button onclick="logout()">退出</button>
+        </div>
+    </header>
+    <main>
+        <section id="lines" class="lines"></section>
+        <section class="panels">
+            <div class="panel">
+                <h3>产品追溯查询</h3>
+                <input id="sn" placeholder="输入产品序列号" />
+                <button onclick="queryTrace()">查询</button>
+                <div style="margin:10px 0">
+                    <small style="color:#94a3b8">最新序列号（点击查询）：</small>
+                    <div id="recent"></div>
+                </div>
+                <pre id="traceResult">暂无数据</pre>
+            </div>
+            <div class="panel">
+                <h3>实时报警</h3>
+                <div id="alarms"></div>
+            </div>
+            <div class="panel" id="logPanel" style="display:none;grid-column:1/-1">
+                <h3>操作日志（管理员）</h3>
+                <button onclick="loadLogs()">刷新</button>
+                <div id="logs" style="margin-top:10px"></div>
+            </div>
+        </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@8.0.0/dist/browser/signalr.min.js"></script>
+    <script>
+const token = localStorage.getItem('token');
+if (!token) location.href = '/index.html';
+
+const user = JSON.parse(localStorage.getItem('user') || '{}');
+document.getElementById('userInfo').textContent = `${user.displayName}（${user.role}）`;
+if (user.role === 'Admin') document.getElementById('logPanel').style.display = 'block';
+
+const authHeaders = { Authorization: `Bearer ${token}` };
+
+const connection = new signalR.HubConnectionBuilder()
+    .withUrl('/hubs/dashboard', { accessTokenFactory: () => token })
+    .withAutomaticReconnect()
+    .build();
+
+connection.on('dashboard', render);
+
+(async function start() {
+  try { await connection.start(); }
+  catch (e) { setTimeout(start, 3000); return; }
+  setInterval(loadAlarms, 3000);
+  setInterval(loadRecentProducts, 4000);
+  loadAlarms(); loadRecentProducts();
+})();
+
+function render(data) {
+  document.getElementById('lines').innerHTML = data.lines.map(l => `
+    <div class="line-card ${l.online ? 'online' : 'offline'}">
+      <div class="line-title">${l.lineName}<small>${l.lineCode}</small></div>
+      <div class="status">${l.online ? '● 运行中' : '○ 离线'}</div>
+      <div class="metrics">
+        <div><span>${l.total}</span><small>总产量</small></div>
+        <div class="ok"><span>${l.ok}</span><small>OK</small></div>
+        <div class="ng"><span>${l.ng}</span><small>NG</small></div>
+      </div>
+      <div class="ts">最后上报：${l.lastReportAt ? new Date(l.lastReportAt).toLocaleTimeString() : '--'}</div>
+    </div>`).join('');
+}
+
+async function loadAlarms() {
+  const res = await fetch('/api/alarms?page=1&size=12', { headers: authHeaders });
+  if (!res.ok) return;
+  const data = await res.json();
+  document.getElementById('alarms').innerHTML = data.items.length
+    ? data.items.map(a => `<div class="alarm"><b>${a.lineCode} / ${a.stationCode}</b> ${a.message}
+        <br><small>${new Date(a.createdAt).toLocaleString()} · SN:${a.serialNo}</small></div>`).join('')
+    : '<p style="color:#94a3b8;font-size:13px">暂无报警</p>';
+}
+
+async function loadRecentProducts() {
+  const res = await fetch('/api/products?page=1&size=10', { headers: authHeaders });
+  if (!res.ok) return;
+  const data = await res.json();
+  document.getElementById('recent').innerHTML = data.items
+    .map(p => `<span class="chip" onclick="fillSn('${p.serialNo}')">${p.serialNo}</span>`).join('');
+}
+
+function fillSn(sn) { document.getElementById('sn').value = sn; queryTrace(); }
+
+async function queryTrace() {
+  const sn = document.getElementById('sn').value.trim();
+  if (!sn) return;
+  const res = await fetch(`/api/trace/${encodeURIComponent(sn)}`, { headers: authHeaders });
+  const data = await res.json();
+  document.getElementById('traceResult').textContent = JSON.stringify(data, null, 2);
+}
+
+async function loadLogs() {
+  const res = await fetch('/api/admin/logs?page=1&size=50', { headers: authHeaders });
+  const el = document.getElementById('logs');
+  if (!res.ok) { el.textContent = '无权限查看操作日志'; return; }
+  const data = await res.json();
+  el.innerHTML = data.items.map(l =>
+    `<div class="log-line">${new Date(l.createdAt).toLocaleString()} | ${l.username} | ${l.action} | ${l.detail}</div>`
+  ).join('');
+}
+
+function logout() { localStorage.clear(); location.href = '/index.html'; }
+    </script>
+</body>
+</html>

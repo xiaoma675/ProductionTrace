@@ -1,0 +1,103 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <title>产线数据追溯系统 - 登录</title>
+    <style>
+        body {
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0f172a;
+            font-family: "Microsoft YaHei",sans-serif;
+            color: #e2e8f0
+        }
+
+        .box {
+            width: 340px;
+            padding: 32px;
+            background: #1e293b;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px #0008
+        }
+
+        h2 {
+            margin: 0 0 24px;
+            font-size: 20px;
+            text-align: center
+        }
+
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            background: #0f172a;
+            color: #e2e8f0;
+            font-size: 14px
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            border: 0;
+            border-radius: 6px;
+            background: #3b82f6;
+            color: #fff;
+            font-size: 15px;
+            cursor: pointer
+        }
+
+            button:hover {
+                background: #2563eb
+            }
+
+        .hint {
+            margin-top: 16px;
+            font-size: 12px;
+            color: #94a3b8;
+            text-align: center;
+            line-height: 1.6
+        }
+
+        #msg {
+            color: #f87171;
+            font-size: 13px;
+            text-align: center;
+            margin-top: 8px;
+            min-height: 18px
+        }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2>产线数据追溯系统</h2>
+        <input id="username" placeholder="用户名" value="admin" />
+        <input id="password" type="password" placeholder="密码" value="admin123" />
+        <button onclick="login()">登 录</button>
+        <p id="msg"></p>
+        <p class="hint">管理员：admin / admin123<br>操作员：operator / operator123</p>
+    </div>
+    <script>
+async function login() {
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password })
+  });
+  if (!res.ok) { document.getElementById('msg').textContent = '用户名或密码错误'; return; }
+  const data = await res.json();
+  localStorage.setItem('token', data.token);
+  localStorage.setItem('user', JSON.stringify(data));
+  location.href = '/dashboard.html';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+    </script>
+</body>
+</html>
